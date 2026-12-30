@@ -1,0 +1,20 @@
+// Stand-ins for API shape only. No DB or real session traffic.
+enum TeamId { TEAM_ALLIANCE, TEAM_HORDE, TEAM_NEUTRAL };
+enum { SEC_ADMINISTRATOR=3, ALLBATTLEGROUNDHOOK_ON_BATTLEGROUND_END=123 };
+struct TestScore { unsigned GetDamageDone(){return 5;} unsigned GetHealingDone(){return 1;} } score;
+struct Battleground {
+ std::map<int,TestScore*> scores{{1,&score}};
+ bool arena=true; bool isArena(){return arena;} bool isRated(){return true;}
+ unsigned GetArenaTeamIdForTeam(TeamId t){return t+1;} auto GetPlayerScores(){return &scores;}
+ unsigned GetStartTime(){return 1000;} unsigned GetArenaType(){return 2;} unsigned GetInstanceID(){return 999;}
+};
+struct AllBattlegroundScript {AllBattlegroundScript(const char*,std::vector<int>){} virtual void OnBattlegroundEnd(Battleground*,TeamId)=0;};
+struct Teams { struct Stats { unsigned Rating=1000; } stats; Stats GetStats(){return stats;} void SetArenaTeamStats(Stats& s){stats=s;} void SaveToDB(){} void NotifyStatsChanged(){} Teams* GetArenaTeamById(unsigned){return this;} unsigned GetRating(){return stats.Rating;} } teams,*sArenaTeamMgr=&teams;
+struct DB { int writes=0; template<class... T> void Execute(T...){++writes;} } CharacterDatabase;
+namespace rbac {enum {RBAC_PERM_COMMAND_SERVER_INFO=725};}
+namespace Acore::ChatCommands {
+ enum class Console{No};
+ struct Builder { template<class... T> Builder(const char*,T...){ } };
+ using ChatCommandTable=std::vector<Builder>;
+}
+struct CommandScript {CommandScript(const char*){} virtual Acore::ChatCommands::ChatCommandTable GetCommands() const=0;};

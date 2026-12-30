@@ -1,0 +1,23 @@
+#include "../src/Tabani.h"
+#include <cassert>
+#include <iostream>
+#include <random>
+using namespace tabani;
+int main(){
+ Engine e;
+ assert(e.runs.empty() && e.history.empty() && e.replies.empty());
+ std::mt19937 rng(128);
+ for(int i=0;i<1000000;++i){
+    Time t=i/1000;
+    Id a=1+rng()%8000,b=1+rng()%8000;
+    Zone z=Zone(i%3);
+    e.damage(a,b,z,t);
+    auto action=e.kill(a,b,z,t,i+1).action;
+    assert(action==None || action==Capacity || action==Review);
+    if(i%30000==0) e.prune(t);
+    assert(e.runs.size()<=Engine::Max && e.history.size()<=Engine::Max && e.replies.size()<=Engine::Max);
+ }
+ e.prune(1000000);
+ assert(e.runs.empty() && e.replies.empty() && e.history.empty());
+ std::cout<<"PASS: 1000000 damage + 1000000 kill events, capacity and cleanup\n";
+}

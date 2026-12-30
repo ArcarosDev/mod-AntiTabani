@@ -1,0 +1,9 @@
+/build/
+*.log
+*.sqlite3*
+*.conf
+*.pyc
+__pycache__/
+.vs/
+.idea/
+.DS_Store

@@ -1,0 +1,99 @@
+[worldserver]
+# AntiTabani 1.2.0-rc.1 | Arcaros | AzerothCore WotLK
+# 1 enables detection and match observations; 0 disables both.
+# Queue schedules run independently. Reload clears strikes, overrides and pending jobs.
+AntiTabani.Enable = 1
+# 0 = audit only; 1 = private warnings; 2 = warnings then kicks;
+# 3 = warnings, kicks and temporary account bans. Start at 0 on a new realm.
+# All enabled actions are automatic. Modes 0 and 1 never deduct points.
+AntiTabani.Mode = 0
+# Each threshold: 0 disables that zone, 4..50 sets kills per strike.
+# Rated Arena counts different match instances for the same suspect team.
+# Skirmish kills are ignored. Higher values are more conservative.
+AntiTabani.WorldKills = 6
+AntiTabani.BGKills = 9
+AntiTabani.ArenaKills = 5
+# Seconds from first kill to finish one episode (120..7200). Also minimum strike spacing.
+AntiTabani.WindowSeconds = 900
+# Direct return damage in the last 5..120 seconds breaks the current run.
+AntiTabani.ResponseSeconds = 45
+# Rolling strike retention in seconds: WindowSeconds..604800
+AntiTabani.StrikeTTL = 86400
+# Per ordered account pair and zone: 2 <= KickAt < BanAt <= 20
+AntiTabani.KickAt = 2
+AntiTabani.BanAt = 4
+# 1..720 hours. No permanent bans.
+AntiTabani.BanHours = 24
+
+# Additional automatic sanctions (optional, experimental; no automatic rollback).
+# Only on a kick or ban decision, starting at strike PenaltyAt (2..20).
+# Example: KickAt=2, PenaltyAt=3 means strike 2 kicks without deductions.
+# Invalid extra settings disable ALL extras. Amount 0 disables that deduction.
+AntiTabani.PenaltyAt = 3
+
+# BG: subtract 0..75000 Honor from the suspect, capped at current balance.
+AntiTabani.HonorLoss = 0
+# 1 = leave the current BG before disconnect; 0 = no explicit removal.
+# Normal realm deserter rules may apply. This does not cancel the kick.
+AntiTabani.RemoveFromBG = 0
+
+# Rated Arena: subtract 0..5000 Arena Points from the suspect, never below zero.
+AntiTabani.ArenaPointLoss = 0
+# 0..100 team rating after a win, once per qualifying team per match.
+# Affects teammates too. Does NOT change personal rating or MMR.
+AntiTabani.TeamRatingLoss = 0
+
+# Fixed UTC offset in minutes (-720..840). UTC=0, UTC+03:30=210, UTC-05:00=-300.
+# No daylight saving changes. Closed queues show the next opening automatically.
+AntiTabani.UTCOffsetMinutes = 210
+# Mode 0 always open; 1 CLOSED during interval; 2 OPEN ONLY during interval.
+# Daily HH:MM, start inclusive, end exclusive, midnight wrap supported.
+AntiTabani.BG.Mode = 1
+AntiTabani.BG.Start = "22:00"
+AntiTabani.BG.End = "10:00"
+# Arena: same 0/1/2 rules as BG. The example blocks new joins overnight.
+AntiTabani.Arena.Mode = 1
+AntiTabani.Arena.Start = "22:00"
+AntiTabani.Arena.End = "10:00"
+
+# -1 inherits Arena; 0 always open; 1 closed inside; 2 open only inside.
+AntiTabani.Rated2v2.Mode = -1
+AntiTabani.Rated2v2.Start = "22:00"
+AntiTabani.Rated2v2.End = "10:00"
+# Rated 3v3: -1 inherits Arena; 0 unrestricted; 1 block; 2 allow only.
+AntiTabani.Rated3v3.Mode = -1
+AntiTabani.Rated3v3.Start = "22:00"
+AntiTabani.Rated3v3.End = "10:00"
+# Rated 5v5: -1 inherits Arena; 0 unrestricted; 1 block; 2 allow only.
+AntiTabani.Rated5v5.Mode = -1
+AntiTabani.Rated5v5.Start = "22:00"
+AntiTabani.Rated5v5.End = "10:00"
+# Unrated skirmishes: -1 inherits Arena; 0 unrestricted; 1 block; 2 allow only.
+AntiTabani.Skirmish.Mode = -1
+AntiTabani.Skirmish.Start = "22:00"
+AntiTabani.Skirmish.End = "10:00"
+
+# 0 = disabled; 1 = write audit rows. Import database/characters.sql FIRST.
+AntiTabani.AuditSQL = 0
+# 0 = quiet; 1 = broadcast per queue 30/10/5 min before closure and on transitions.
+# Private join-denial messages always work, even at 0.
+AntiTabani.Announce = 0
+# Specific BGs: -1 inherits BG; 0 unrestricted; 1 block; 2 allow only.
+# Set Start and End when overriding, e.g. AntiTabani.AV.Start = "12:00".
+# AV = Alterac Valley, WSG = Warsong Gulch, AB = Arathi Basin,
+# EOTS = Eye of the Storm, SOTA = Strand of the Ancients, IOC = Isle of Conquest.
+# RandomBG gates the random queue, not individual maps in the random pool.
+AntiTabani.AV.Mode = -1
+AntiTabani.WSG.Mode = -1
+AntiTabani.AB.Mode = -1
+AntiTabani.EOTS.Mode = -1
+AntiTabani.SOTA.Mode = -1
+AntiTabani.IOC.Mode = -1
+AntiTabani.RandomBG.Mode = -1
+# Local calendar day overrides. Mon Tue Wed Thu Fri Sat Sun.
+# Example: Friday WSG open ONLY 16:00 to 23:30; remove # to enable.
+# AntiTabani.WSG.Fri.Mode = 2
+# AntiTabani.WSG.Fri.Start = "16:00"
+# AntiTabani.WSG.Fri.End = "23:30"
+# Example: no default Arena restrictions on Saturdays.
+# AntiTabani.Arena.Sat.Mode = 0

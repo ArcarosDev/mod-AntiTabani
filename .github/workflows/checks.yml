@@ -1,0 +1,65 @@
+name: AntiTabani checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tests/check.py
+          CXX='g++ -fsanitize=undefined -fsanitize-undefined-trap-on-error' python3 tests/check.py
+  mysql:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ephemeral_test
+          MYSQL_DATABASE: audit_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          MYSQL_PWD: ephemeral_test
+        run: |
+          mysql -h127.0.0.1 -uroot audit_test < database/characters.sql
+          mysql -h127.0.0.1 -uroot audit_test < database/review.sql
+  core:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repository: azerothcore/azerothcore-wotlk
+            revision: f9fdf87d5bb24a6c4b268235f7928f9702b991bb
+            bots: false
+          - repository: mod-playerbots/azerothcore-wotlk
+            revision: 020e207d73eb66a1b69abce654df262aba905259
+            bots: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - if: matrix.bots
+        uses: actions/checkout@v4
+        with:
+          repository: mod-playerbots/mod-playerbots
+          ref: 43b4ac6485330712854280fb476ba8fbf5188350
+          path: modules/mod-playerbots
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: modules/mod-AntiTabani
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libboost-all-dev libmysqlclient-dev libssl-dev libbz2-dev libreadline-dev libncurses-dev zlib1g-dev libfmt-dev ninja-build clang-18
+          CC=clang-18 CXX=clang++-18 cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DMODULES=static -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          grep -F 'AntiTabani.cpp' build/compile_commands.json >/dev/null
+          cmake --build build --target worldserver --parallel 2

@@ -1,0 +1,58 @@
+#include "../src/Tabani.h"
+#include <cassert>
+#include <iostream>
+using namespace tabani;
+int main(){
+    Schedule q{1,minute("22:00"),minute("10:00")};
+    for(int m=0;m<1440;m++){
+        bool daytime=m>=600 && m<1320;
+        q.mode=1; assert(q.open(m)==daytime);
+        q.mode=2; assert(q.open(m)!=daytime);
+        q.mode=0; assert(q.open(m));
+        assert(localMinute(m*60,210)==(m+210)%1440);
+        assert(localMinute(m*60,-720)==(m+720)%1440);
+    }
+    q={1,600,720}; assert(!q.open(600)&&q.open(720));
+    for(auto bad:{"","1:23","24:00","00:60","aa:bb","12-00"}) assert(minute(bad)==-1);
+    q.end=q.start; assert(!q.valid()&&q.open(600));
+    Policy p; assert(p.valid()); p.hours=720; assert(p.valid()); p.hours=721; assert(!p.valid());
+    p.hours=0; assert(!p.valid()); p.hours=1; p.ban=2; assert(!p.valid());
+    Engine arena; arena.p.mode=1;
+    assert(arena.kill(1,2,Arena,0,0).action==None && arena.runs.empty());
+    int t=0;
+    for (Id id : {11,12,11,13,12,14}) {
+        t+=10;
+        assert(arena.kill(1,2,Arena,t,id).action==None);
+    }
+    assert(arena.kill(1,2,Arena,70,15).action==Warn);
+    assert(arena.runs.empty());
+    Engine e;
+    auto run=[&](int start,Zone z=WorldPvP){
+        Result r;
+        for(int i=0;i<e.p.limit[z];++i) r=e.kill(1,2,z,start+10*i,i+1);
+        return r.action;
+    };
+    for(int mode=0;mode<=3;mode++) {
+        e=Engine{}; e.p.mode=mode;
+        assert(run(0)==(mode?Warn:Review)); assert(run(100)==None);
+        assert(run(900)==(mode>=2?Kick:mode?Warn:Review));
+        assert(run(1800)==(mode>=2?Kick:mode?Warn:Review));
+        assert(run(2700)==(mode==3?Ban:mode==2?Kick:mode?Warn:Review));
+        assert(run(3000,BG)==(mode?Warn:Review));
+        assert(run(3200,Arena)==(mode?Warn:Review));
+        assert(run(89100)==(mode?Warn:Review));
+    }
+    e=Engine{};
+    for(int i=0;i<100;i++) {
+        e.damage(2,1,WorldPvP,i*10);
+        assert(e.kill(1,2,WorldPvP,i*10,0).action==None);
+        assert(e.kill(1,2,Arena,i*10,111).action==None);
+        assert(e.kill(1,1,BG,i*10,0).action==None);
+    }
+    e.prune(5000); assert(e.runs.empty()&&e.replies.empty());
+    for(int i=0;i<6;i++) assert(e.kill(1,2,WorldPvP,6000+i*180,0).action==None);
+    e=Engine{};
+    for(unsigned i=1;i<=Engine::Max+1;i++) e.damage(i,i+1,BG,100);
+    assert(e.replies.size()==Engine::Max && e.kill(1,2,BG,120,0).action==Capacity);
+    std::cout<<"PASS: schedules, offsets, validation, modes, escalation, isolation, expiry, response, capacity\n";
+}
